@@ -51,6 +51,7 @@ export function MobileHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
   const isMobileOpen = mobileOpen && typeof window !== "undefined";
+  const [logoError, setLogoError] = useState(false);
 
   return (
     <>
@@ -70,18 +71,19 @@ export function MobileHeader() {
             </svg>
           )}
         </button>
-        {/* Logo placeholder - replace with actual logo */}
-        <img 
-          src="/logo-keisann.png" 
-          alt="Keisann Logo" 
-          className="logo-image"
-          onError={(e) => {
-            const target = e.target as HTMLImageElement;
-            target.style.display = 'none';
-          }}
-        />
-        {/* Fallback text if logo not available */}
-        <span className="text-lg font-bold text-pink-700">Keisann</span>
+        {/* Logo - shown when no error */}
+        {!logoError && (
+          <img 
+            src="/logo-keisann.png" 
+            alt="Keisann Logo"
+            className="logo-image"
+            onError={() => setLogoError(true)}
+          />
+        )}
+        {/* Fallback text only when logo fails */}
+        {logoError && (
+          <span className="text-lg font-bold text-pink-700">Keisann</span>
+        )}
       </header>
 
       {/* Mobile Sidebar */}
@@ -89,18 +91,19 @@ export function MobileHeader() {
         <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm" onClick={() => setMobileOpen(false)}>
           <aside className="absolute left-0 top-0 flex h-screen w-64 flex-col items-stretch bg-card border-r border-pink-200">
             <div className="flex h-14 items-center justify-between border-b border-pink-200 px-4">
-              {/* Logo placeholder - replace with actual logo */}
-              <img 
-                src="/logo-keisann.png" 
-                alt="Keisann Logo" 
-                className="logo-image"
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  target.style.display = 'none';
-                }}
-              />
-              {/* Fallback text if logo not available */}
-              <h1 className="text-xl font-bold text-pink-700">Keisann ERP</h1>
+              {/* Logo - shown when no error */}
+              {!logoError && (
+                <img 
+                  src="/logo-keisann.png" 
+                  alt="Keisann Logo"
+                  className="logo-image"
+                  onError={() => setLogoError(true)}
+                />
+              )}
+              {/* Fallback text only when logo fails */}
+              {logoError && (
+                <h1 className="text-xl font-bold text-pink-700">Keisann</h1>
+              )}
               <button 
                 onClick={() => setMobileOpen(false)}
                 className="rounded-full p-2 hover:bg-pink-100"

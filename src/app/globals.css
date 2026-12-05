@@ -243,3 +243,238 @@ button {
   color: #6e5a63;
   font-size: 0.875rem;
 }
+
+/* === SELECT STYLING (Feminine, Custom) === */
+.custom-select,
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 38px 10px 14px;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  background-color: #ffffff;
+  font-size: 0.875rem;
+  color: #2d2428;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.custom-select:hover,
+.select:hover {
+  border-color: #c53771;
+  background-color: #fff8f3;
+}
+
+.custom-select:focus,
+.select:focus {
+  outline: none;
+  border-color: #c53771;
+  box-shadow: 0 0 0 3px rgba(197, 55, 113, 0.2);
+}
+
+.custom-select::placeholder,
+.select::placeholder {
+  color: #a8a8a8;
+}
+
+/* Select wrapper with SVG arrow */
+.select-wrapper {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+}
+
+.select-arrow {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  fill: none;
+  stroke: #c53771;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* === INPUT STYLING (Feminine, Clean) === */
+.custom-input,
+.input-field,
+input[type="text"],
+input[type="number"],
+input[type="date"],
+input[type="search"],
+textarea {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  background-color: #ffffff;
+  font-size: 0.875rem;
+  color: #2d2428;
+  cursor: text;
+  transition: all 0.2s ease-in-out;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.custom-input:focus,
+.input-field:focus,
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="date"]:focus,
+input[type="search"]:focus,
+textarea:focus {
+  outline: none;
+  border-color: #c53771;
+  box-shadow: 0 0 0 3px rgba(197, 55, 113, 0.2);
+}
+
+.custom-input::placeholder,
+.input-field::placeholder,
+input[type="text"]::placeholder,
+input[type="number"]::placeholder,
+input[type="date"]::placeholder,
+input[type="search"]::placeholder,
+textarea::placeholder {
+  color: #a8a8a8;
+}
+
+.custom-input:read-only,
+.input-field:read-only,
+textarea:read-only {
+  background-color: #f9f9f9;
+  cursor: not-allowed;
+}
+
+/* Input wrapper for consistent sizing */
+.input-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.input-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #2d2428;
+}
+
+.input-error {
+  color: #dc2626;
+  font-size: 0.75rem;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* === ICON STYLING (Control sizes) === */
+.movement-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.empty-state-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 1rem;
+  color: #c53771;
+  opacity: 0.3;
+}
+
+.movement-icon-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: rgba(197, 55, 113, 0.1);
+  flex-shrink: 0;
+}
+
+/* === ADD BUTTON STYLING (Feminine Add) === */
+.add-button {
+  position: fixed;
+  bottom: 80px;
+  right: 24px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: #c53771;
+  color: white;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(197, 55, 113, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+  transition: all 0.2s ease-in-out;
+}
+
+.add-button:hover {
+  background-color: #db2777;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(197, 55, 113, 0.4);
+}
+
+.add-button:active {
+  transform: translateY(0);
+}
+
+.add-button-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* === SUMMARY CARD ICONS === */
+.movements-summary-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.movements-summary-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Select with SVG arrow wrapper */
+.custom-select::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  fill: none;
+  stroke: #c53771;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Custom select with wrapper pattern */
+.select-wrapper-with-arrow {
+  position: relative;
+  width: 100%;
+}
+
+.select-wrapper-with-arrow .custom-select {
+  padding-right: 40px;
+}

@@ -206,6 +206,13 @@ export default function MovimientosPage() {
 
   return (
     <div className="flex-1 p-4 md:p-6 lg:p-8 pb-24 md:pb-6 bg-background">
+      {/* Add Movement FAB */}
+      <button className="add-button" aria-label="Agregar movimiento">
+        <svg className="add-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+      </button>
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-pink-700 mb-2">Movimientos</h1>
@@ -215,47 +222,62 @@ export default function MovimientosPage() {
       {/* Filters */}
       <div className="bg-card rounded-xl p-4 border border-pink-100 mb-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
+          <div className="input-group">
             <label className="text-xs font-medium text-secondary mb-1.5 block">
               Tipo de movimiento
             </label>
-            <select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value as MovementType)}
-              className="w-full px-3 py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400 bg-card">
-              <option value="all">Todos</option>
-              <option value="sale">Ventas</option>
-              <option value="purchase">Compras</option>
-              <option value="expense">Gastos</option>
-            </select>
+            <div className="select-wrapper-with-arrow">
+              <select
+                className="custom-select"
+                value={filterType}
+                onChange={(e) => setFilterType(e.target.value as MovementType)}>
+                <option value="all">Todos</option>
+                <option value="sale">Ventas</option>
+                <option value="purchase">Compras</option>
+                <option value="expense">Gastos</option>
+              </select>
+              <svg className="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </div>
           </div>
 
-          <div>
+          <div className="input-group">
             <label className="text-xs font-medium text-secondary mb-1.5 block">
               Mes
             </label>
-            <select
-              value={filterMonth}
-              onChange={(e) => setFilterMonth(parseInt(e.target.value))}
-              className="w-full px-3 py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400 bg-card">
-              {monthNames.map((month, index) => (
-                <option key={index} value={index}>{month}</option>
-              ))}
-            </select>
+            <div className="select-wrapper-with-arrow">
+              <select
+                className="custom-select"
+                value={filterMonth}
+                onChange={(e) => setFilterMonth(parseInt(e.target.value))}>
+                {monthNames.map((month, index) => (
+                  <option key={index} value={index}>{month}</option>
+                ))}
+              </select>
+              <svg className="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </div>
           </div>
 
-          <div>
+          <div className="input-group">
             <label className="text-xs font-medium text-secondary mb-1.5 block">
               Año
             </label>
-            <select
-              value={filterYear}
-              onChange={(e) => setFilterYear(parseInt(e.target.value))}
-              className="w-full px-3 py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400 bg-card">
-              {[2024, 2025, 2026, 2027].map(year => (
-                <option key={year} value={year}>{year}</option>
-              ))}
-            </select>
+            <div className="select-wrapper-with-arrow">
+              <select
+                className="custom-select"
+                value={filterYear}
+                onChange={(e) => setFilterYear(parseInt(e.target.value))}>
+                {[2024, 2025, 2026, 2027].map(year => (
+                  <option key={year} value={year}>{year}</option>
+                ))}
+              </select>
+              <svg className="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </div>
           </div>
         </div>
 
@@ -264,7 +286,7 @@ export default function MovimientosPage() {
             Buscar
           </label>
           <div className="relative">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-pink-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-pink-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
@@ -273,8 +295,8 @@ export default function MovimientosPage() {
               placeholder="Buscar por descripción o cliente..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400">
-            </input>
+              className="custom-input"
+            />
           </div>
         </div>
       </div>
@@ -374,8 +396,8 @@ function SummaryCard({
 
   return (
     <div className={`bg-card rounded-xl p-4 border ${colors[color]}`}>
-      <div className="movements-summary-card">
-        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-white/50">
+      <div className="movements-summary-card flex items-center gap-3">
+        <div className="movements-summary-icon flex items-center justify-center rounded-full bg-white/50">
           {icon}
         </div>
         <div>

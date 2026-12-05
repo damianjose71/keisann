@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
 const menuItems = [
   { href: "/dashboard", label: "Principal", icon: "dashboard" },
@@ -48,23 +49,24 @@ const icons = {
 
 export function Sidebar() {
   const pathname = usePathname();
+  const [logoError, setLogoError] = useState(false);
 
   return (
     <aside className="hidden w-64 flex-col items-stretch bg-card border-r border-pink-200 md:flex">
       <div className="flex h-14 items-center justify-center border-b border-pink-200">
-        {/* Logo placeholder - replace with actual logo */}
-        <img 
-          src="/logo-keisann.png" 
-          alt="Keisann Logo" 
-          className="logo-image"
-          onError={(e) => {
-            // Fallback to text if logo fails to load
-            const target = e.target as HTMLImageElement;
-            target.style.display = 'none';
-          }}
-        />
-        {/* Fallback text if logo not available */}
-        <span className="text-xl font-bold text-pink-700">Keisann ERP</span>
+        {/* Logo - shown when no error */}
+        {!logoError && (
+          <img 
+            src="/logo-keisann.png" 
+            alt="Keisann Logo"
+            className="logo-image"
+            onError={() => setLogoError(true)}
+          />
+        )}
+        {/* Fallback text only when logo fails */}
+        {logoError && (
+          <span className="text-xl font-bold text-pink-700">Keisann</span>
+        )}
       </div>
       <nav className="flex-1 p-2">
         <ul className="space-y-1">
