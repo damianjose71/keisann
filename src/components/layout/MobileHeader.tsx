@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LockButton } from "@/components/auth/LockButton";
 
 const menuItems = [
   { href: "/dashboard", label: "Principal", icon: "dashboard" },
@@ -133,6 +134,9 @@ export function MobileHeader() {
                 ))}
               </ul>
             </nav>
+            <div className="border-t border-pink-200 p-3">
+              <LockButton className="w-full justify-start" />
+            </div>
           </aside>
         </div>
       )}

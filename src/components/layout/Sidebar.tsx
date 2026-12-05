@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { LockButton } from "@/components/auth/LockButton";
 
 const menuItems = [
   { href: "/dashboard", label: "Principal", icon: "dashboard" },
@@ -90,6 +91,9 @@ export function Sidebar() {
           })}
         </ul>
       </nav>
+      <div className="border-t border-pink-200 p-3">
+        <LockButton className="w-full justify-start" />
+      </div>
     </aside>
   );
 }

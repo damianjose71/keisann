@@ -7,6 +7,7 @@ import { MobileHeader } from "@/components/layout/MobileHeader";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { BottomNavigation } from "@/components/layout/BottomNavigation";
 import { Providers } from "@/components/layout/Providers";
+import { PinGate } from "@/components/auth/PinGate";
 
 const jakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -29,22 +30,24 @@ export default function RootLayout({
       <head />
       <body className="min-h-screen antialiased font-jakarta">
         <Providers>
-          {/* Mobile Header - visible on mobile only */}
-          <MobileHeader />
+          <PinGate>
+            {/* Mobile Header - visible on mobile only */}
+            <MobileHeader />
 
-          {/* Main Layout Container - flex for sidebar + content */}
-          <div className="flex flex-col md:flex-row bg-background">
-            {/* Desktop Sidebar - visible on md+ screens */}
-            <Sidebar />
-            
-            {/* Main Content Area */}
-            <main className="flex-1 overflow-y-auto p-4 pt-14 md:pt-0 md:p-6 lg:p-8 max-w-6xl mx-auto">
-              {children}
-            </main>
-          </div>
+            {/* Main Layout Container - flex for sidebar + content */}
+            <div className="flex flex-col md:flex-row bg-background">
+              {/* Desktop Sidebar - visible on md+ screens */}
+              <Sidebar />
+              
+              {/* Main Content Area */}
+              <main className="flex-1 overflow-y-auto p-4 pt-14 md:pt-0 md:p-6 lg:p-8 max-w-6xl mx-auto">
+                {children}
+              </main>
+            </div>
 
-          {/* Mobile Bottom Navigation - visible on mobile only */}
-          <BottomNavigation />
+            {/* Mobile Bottom Navigation - visible on mobile only */}
+            <BottomNavigation />
+          </PinGate>
         </Providers>
       </body>
     </html>
