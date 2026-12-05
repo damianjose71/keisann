@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 
 import "@/app/globals.css";
@@ -8,6 +8,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { BottomNavigation } from "@/components/layout/BottomNavigation";
 import { Providers } from "@/components/layout/Providers";
 import { PinGate } from "@/components/auth/PinGate";
+import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 
 const jakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -17,7 +18,36 @@ const jakartaSans = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: "Keisann ERP",
-  description: "Gestión de inventario y finanzas para negocio de accesorios iPhone",
+  description: "Gestión de inventario, ventas y finanzas",
+  applicationName: "Keisann",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Keisann",
+  },
+  icons: {
+    icon: [
+      {
+        url: "/icons/icon-192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+    ],
+    apple: [
+      {
+        url: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#C53771",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -29,6 +59,7 @@ export default function RootLayout({
     <html lang="es" className={jakartaSans.variable}>
       <head />
       <body className="min-h-screen antialiased font-jakarta">
+        <ServiceWorkerRegister />
         <Providers>
           <PinGate>
             {/* Mobile Header - visible on mobile only */}
