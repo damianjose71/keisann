@@ -20,6 +20,7 @@ const warningIcon = (
 
 export default function InventarioPage() {
   const [store, setStore] = useState<any>(null);
+  const [, setStoreVersion] = useState(0);
   const [activeTab, setActiveTab] = useState<"cases" | "packaging">("cases");
   const [showPurchaseModal, setShowPurchaseModal] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
@@ -30,7 +31,9 @@ export default function InventarioPage() {
     setStore(storeInstance);
 
     const handleStoreUpdate = () => {
-      setStore(storeInstance);
+      // The store instance is a singleton, so setting the same object does
+      // not re-render. Bump a version to force the page to read fresh data.
+      setStoreVersion((version) => version + 1);
     };
 
     window.addEventListener("keisann-store-updated", handleStoreUpdate);
@@ -192,7 +195,7 @@ export default function InventarioPage() {
       )}
 
       {/* Purchase Modal */}
-      {showPurchaseModal && selectedProduct && (
+      {showPurchaseModal && (
         <PurchaseComboModal
           product={selectedProduct}
           onClose={() => {
