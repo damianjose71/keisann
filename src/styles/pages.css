@@ -1,0 +1,279 @@
+/* Keisann ERP - Page Styles */
+
+/* Dashboard Page */
+.dashboard-header {
+  margin-bottom: 1.5rem;
+}
+
+.dashboard-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .dashboard-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .dashboard-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Calendar Page */
+.calendar-container {
+  padding: 1rem;
+}
+
+.calendar-header {
+  margin-bottom: 1rem;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Inventory Page */
+.inventory-container {
+  padding: 1rem;
+}
+
+.inventory-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.inventory-tab {
+  flex: 1;
+  text-align: center;
+}
+
+/* Calculator Page */
+.calculator-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .calculator-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .calculator-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Movements Page */
+.movements-container {
+  padding: 1rem;
+}
+
+.movements-filters {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .movements-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.movements-summary {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .movements-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Alert styles */
+.alert-warning {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  margin-top: 1rem;
+}
+
+.alert-warning-text {
+  color: #b91c1c;
+  font-size: 0.875rem;
+}
+
+/* Warning icon SVG */
+.warning-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-right: 0.5rem;
+}
+
+/* Status badges */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.status-badge-low-stock {
+  background-color: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fdafac;
+}
+
+/* Warning text for low stock */
+.low-stock-text {
+  display: flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #c2410c;
+  background-color: #fff7ed;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+}
+
+.low-stock-icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 0.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Calendar day grid */
+.calendar-day {
+  position: relative;
+  height: 6rem;
+  width: 100%;
+  padding: 0.5rem;
+  text-align: left;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  transition: all 0.2s ease-in-out;
+}
+
+.calendar-day-has-orders {
+  background-color: #fff5f7;
+  border-color: #f472b6;
+}
+
+.calendar-day-has-orders:hover {
+  background-color: #fce7f3;
+}
+
+.calendar-day-number {
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+
+.calendar-order-indicator {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.calendar-order-dot {
+  width: 6px;
+  height: 6px;
+  background-color: #ec4899;
+  border-radius: 50%;
+}
+
+.calendar-order-count {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #c2185b;
+}
+
+/* Movement icons */
+.movement-icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* Summary card in movements */
+.movements-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Empty state icon */
+.empty-state-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 1rem;
+}
+
+/* Calendar navigation buttons */
+.calendar-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border: 1px solid #f472b6;
+  border-radius: 0.5rem;
+  color: #c2185b;
+  background-color: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.calendar-nav-btn:hover {
+  background-color: #fff5f7;
+}
+
+/* Calendar page title */
+.calendar-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #c2185b;
+  margin-bottom: 0.5rem;
+}
+
+/* Calendar page subtitle */
+.calendar-subtitle {
+  color: #6e5a63;
+  font-size: 0.875rem;
+}
+
+/* Warning icon SVG path */
+.warning-icon-path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

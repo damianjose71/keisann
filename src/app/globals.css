@@ -1,0 +1,245 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* === GLOBAL RESET & BASE STYLES === */
+:root {
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #000;
+    --foreground: #FFFFFF;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* === TYPOGRAPHY === */
+html {
+  font-size: 16px;
+}
+
+body {
+  min-height: 100vh;
+  width: 100%;
+  font-family: var(--font-jakarta, 'Plus Jakarta Sans', sans-serif);
+  background-color: #fff5f7;
+  color: #2d2428;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* === FORMS === */
+input,
+textarea,
+button {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* Form select styling with custom arrow */
+.select-wrapper {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+}
+
+.select-arrow {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  fill: none;
+  stroke: #6e5a63;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.custom-select {
+  appearance: none;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid #e4e4e7;
+  border-radius: 0.5rem;
+  background-color: #ffffff;
+  font-size: 0.875rem;
+  color: #2d2428;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.custom-select:hover {
+  border-color: #c53771;
+  background-color: #fff8f3;
+}
+
+.custom-select:focus {
+  outline: none;
+  border-color: #c53771;
+  box-shadow: 0 0 0 3px rgba(197, 55, 113, 0.2);
+}
+
+/* Logo styling - ensure proper sizing and containment */
+.logo-image {
+  max-height: 36px;
+  max-width: 160px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+/* Calendar page styles */
+.calendar-container {
+  padding: 1rem;
+}
+
+.calendar-header {
+  margin-bottom: 1rem;
+}
+
+/* Calendar day grid - improved layout */
+.calendar-days-header {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.calendar-day-name {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #c53771;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Calendar day cells - improved proportions */
+.calendar-day {
+  position: relative;
+  min-height: 80px;
+  padding: 0.5rem;
+  text-align: left;
+  border: 1px solid #f9d8e6;
+  border-radius: 0.75rem;
+  background-color: #ffffff;
+  transition: all 0.2s ease-in-out;
+  cursor: pointer;
+  box-sizing: border-box;
+  height: auto;
+}
+
+.calendar-day:hover {
+  background-color: #fff8f3;
+  border-color: #f472b6;
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(197, 55, 113, 0.1);
+}
+
+.calendar-day-has-orders {
+  background-color: #fff5f7;
+  border-color: #c53771;
+}
+
+.calendar-day-has-orders:hover {
+  background-color: #fff8f3;
+  border-color: #c53771;
+}
+
+.calendar-day-number {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #6e5a63;
+  margin-bottom: 0.25rem;
+}
+
+.calendar-day-number.has-orders {
+  color: #c53771;
+}
+
+.calendar-day-selected {
+  background-color: #f9d8e6;
+  border-color: #c53771;
+  box-shadow: 0 0 0 3px rgba(197, 55, 113, 0.3);
+}
+
+.calendar-order-indicator {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.calendar-order-dot {
+  width: 6px;
+  height: 6px;
+  background-color: #c53771;
+  border-radius: 50%;
+}
+
+.calendar-order-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #c53771;
+}
+
+.calendar-empty-cell {
+  visibility: hidden;
+}
+
+/* Calendar navigation buttons */
+.calendar-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border: 1px solid #c53771;
+  border-radius: 0.5rem;
+  color: #c53771;
+  background-color: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.calendar-nav-btn:hover {
+  background-color: #fff8f7;
+}
+
+/* Calendar page title */
+.calendar-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #c53771;
+  margin-bottom: 0.5rem;
+}
+
+/* Calendar page subtitle */
+.calendar-subtitle {
+  color: #6e5a63;
+  font-size: 0.875rem;
+}
