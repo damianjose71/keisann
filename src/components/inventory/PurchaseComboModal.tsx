@@ -30,6 +30,27 @@ const slugify = (value: string): string =>
     .replace(/[^A-Z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
+const COLOR_OPTIONS = [
+  "Negro",
+  "Blanco",
+  "Rosa",
+  "Beige",
+  "Azul",
+  "Rojo",
+  "Morado",
+  "Verde",
+  "Gris",
+  "Café",
+  "Vinotinto",
+  "Lila",
+  "Celeste",
+  "Naranja",
+  "Amarillo",
+  "Dorado",
+  "Plateado",
+  "Transparente",
+];
+
 const makeUniqueSku = (
   baseSku: string,
   colorName: string,
@@ -100,15 +121,48 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
   };
 
   const addColor = () => {
-    const remaining = Math.max(1, quantity - colorQuantity);
-    setColors((current) => [
-      ...current,
-      {
-        id: crypto.randomUUID(),
-        name: "",
-        quantity: String(remaining),
-      },
-    ]);
+    const nextColorCount = colors.length + 1;
+    const effectiveQuantity = Math.max(quantity, nextColorCount);
+
+    // Every color needs at least one unit. If the total quantity is lower
+    // than the number of colors, grow it automatically.
+    if (quantity < nextColorCount) {
+      setQuantity(nextColorCount);
+    }
+
+    setColors((current) => {
+      const next = [
+        ...current,
+        {
+          id: crypto.randomUUID(),
+          name: "",
+          quantity: current.length === 0 ? String(effectiveQuantity) : "1",
+        },
+      ];
+
+      // When all units are already assigned, take one unit from the previous
+      // color so the new row can be added without breaking the total.
+      if (current.length > 0) {
+        const currentTotal = current.reduce(
+          (sum, color) => sum + parseAmount(color.quantity),
+          0
+        );
+        if (currentTotal + 1 > effectiveQuantity) {
+          for (let index = next.length - 2; index >= 0; index -= 1) {
+            const rowQuantity = parseAmount(next[index].quantity);
+            if (rowQuantity > 1) {
+              next[index] = {
+                ...next[index],
+                quantity: String(rowQuantity - 1),
+              };
+              break;
+            }
+          }
+        }
+      }
+
+      return next;
+    });
     setErrorMessage(null);
   };
 
@@ -367,44 +421,14 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
           </select>
 
           {isNewProduct ? (
-            <div className="space-y-3 mt-3">
+            <div className="mt-3 rounded-lg bg-white/70 p-2.5">
               <p className="text-sm font-semibold text-pink-800">
                 Producto nuevo
               </p>
-              <p className="text-xs text-pink-600">
-                Se creará al registrar la compra. Si agregas colores, cada uno
-                se guardará como un producto separado.
+              <p className="text-xs text-pink-600 mt-0.5">
+                Define la cantidad y los colores abajo; luego completa nombre,
+                SKU y precio.
               </p>
-              <input
-                type="text"
-                value={newProductName}
-                onChange={(e) => {
-                  setNewProductName(e.target.value);
-                  setCreatedProduct(null);
-                  setErrorMessage(null);
-                }}
-                placeholder="Nombre (ej. Funda iPhone 15)"
-                className="w-full px-3 py-2 border border-pink-200 rounded-lg bg-white focus:ring-2 focus:ring-pink-400"
-              />
-              <input
-                type="text"
-                value={newProductSku}
-                onChange={(e) => {
-                  setNewProductSku(e.target.value);
-                  setCreatedProduct(null);
-                  setErrorMessage(null);
-                }}
-                placeholder="SKU base (ej. CASE-I15)"
-                className="w-full px-3 py-2 border border-pink-200 rounded-lg bg-white focus:ring-2 focus:ring-pink-400"
-              />
-              <input
-                type="text"
-                inputMode="numeric"
-                value={salePriceInput}
-                onChange={(e) => setSalePriceInput(e.target.value)}
-                placeholder="Precio de venta en COP (opcional)"
-                className="w-full px-3 py-2 border border-pink-200 rounded-lg bg-white focus:ring-2 focus:ring-pink-400"
-              />
             </div>
           ) : (
             <div className="flex items-center gap-3 mt-3">
@@ -433,35 +457,16 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
               </div>
             </div>
           )}
+          {!isNewProduct && (
+            <p className="mt-3 text-xs text-pink-600">
+              Este producto ya existe. Para registrar otro color, elige “Nuevo
+              producto / combo”.
+            </p>
+          )}
         </div>
 
         {/* Content */}
         <div className="space-y-4">
-          {/* Date */}
-          <div>
-            <label className="text-xs font-medium text-secondary mb-1.5 flex items-center gap-2">
-              <svg
-                className="h-4 w-4 text-pink-500"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                <line x1="3" y1="8" x2="21" y2="8" />
-              </svg>
-              Fecha de compra
-            </label>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full px-3 py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400 focus:border-pink-400"
-            />
-          </div>
-
           {/* Quantity */}
           <div>
             <label className="text-xs font-medium text-secondary mb-1.5">
@@ -505,34 +510,47 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
                     Colores del combo
                   </p>
                   <p className="text-xs text-secondary mt-0.5">
-                    Opcional. Cada color se separa en el inventario.
+                    Si el combo trae varios colores, agrégalos aquí. Ejemplo:
+                    Negro 2, Rosa 4.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={addColor}
-                  disabled={colorQuantity >= quantity}
-                  className="shrink-0 rounded-lg border border-pink-300 px-2.5 py-1.5 text-xs font-medium text-pink-700 transition-colors hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="shrink-0 whitespace-nowrap rounded-lg border border-pink-300 px-2.5 py-1.5 text-xs font-medium text-pink-700 transition-colors hover:bg-pink-50"
                 >
-                  + Color
+                  + Agregar color
                 </button>
               </div>
 
+              <datalist id="keisann-color-options">
+                {COLOR_OPTIONS.map((colorOption) => (
+                  <option key={colorOption} value={colorOption} />
+                ))}
+              </datalist>
+
               {colors.length === 0 ? (
                 <p className="mt-3 text-xs text-secondary">
-                  Sin colores: se registrará un solo producto.
+                  Sin colores: se registrará un solo producto. Si el combo trae
+                  varios colores, pulsa “Agregar color”.
                 </p>
               ) : (
                 <div className="mt-3 space-y-2">
+                  <div className="flex items-center gap-2 px-1 text-[10px] font-medium uppercase tracking-wide text-secondary">
+                    <span className="min-w-0 flex-1">Color</span>
+                    <span className="w-16 text-center">Cantidad</span>
+                    <span className="w-8" />
+                  </div>
                   {colors.map((color, index) => (
                     <div key={color.id} className="flex items-center gap-2">
                       <input
                         type="text"
+                        list="keisann-color-options"
                         value={color.name}
                         onChange={(e) =>
                           updateColor(color.id, "name", e.target.value)
                         }
-                        placeholder={`Color ${index + 1} (ej. Negro)`}
+                        placeholder={`Elige o escribe el color ${index + 1}`}
                         className="min-w-0 flex-1 px-2.5 py-2 text-sm border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400"
                       />
                       <input
@@ -581,9 +599,54 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
                       : "text-red-600"
                   }`}
                 >
-                  Distribuido: {colorQuantity} de {quantity} unidades
+                  {colorQuantity === quantity
+                    ? `Listo: ${colorQuantity} de ${quantity} unidades asignadas.`
+                    : colorQuantity < quantity
+                      ? `Faltan ${quantity - colorQuantity} unidades por asignar (${colorQuantity} de ${quantity}).`
+                      : `Sobran ${colorQuantity - quantity} unidades (${colorQuantity} de ${quantity}).`}
                 </p>
               )}
+            </div>
+          )}
+
+          {/* New product details */}
+          {isNewProduct && (
+            <div className="rounded-xl border border-pink-200 bg-white p-3">
+              <p className="text-sm font-semibold text-pink-800">
+                Datos del producto nuevo
+              </p>
+              <div className="mt-3 space-y-3">
+                <input
+                  type="text"
+                  value={newProductName}
+                  onChange={(e) => {
+                    setNewProductName(e.target.value);
+                    setCreatedProduct(null);
+                    setErrorMessage(null);
+                  }}
+                  placeholder="Nombre base (ej. Funda iPhone 15)"
+                  className="w-full px-3 py-2 border border-pink-200 rounded-lg bg-white focus:ring-2 focus:ring-pink-400"
+                />
+                <input
+                  type="text"
+                  value={newProductSku}
+                  onChange={(e) => {
+                    setNewProductSku(e.target.value);
+                    setCreatedProduct(null);
+                    setErrorMessage(null);
+                  }}
+                  placeholder="SKU base (ej. CASE-I15)"
+                  className="w-full px-3 py-2 border border-pink-200 rounded-lg bg-white focus:ring-2 focus:ring-pink-400"
+                />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={salePriceInput}
+                  onChange={(e) => setSalePriceInput(e.target.value)}
+                  placeholder="Precio de venta en COP (opcional)"
+                  className="w-full px-3 py-2 border border-pink-200 rounded-lg bg-white focus:ring-2 focus:ring-pink-400"
+                />
+              </div>
             </div>
           )}
 
@@ -606,6 +669,31 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
             <p className="mt-1 text-xs text-secondary">
               Puedes escribir puntos o comas de miles; solo se usan los dígitos.
             </p>
+          </div>
+
+          {/* Date */}
+          <div>
+            <label className="text-xs font-medium text-secondary mb-1.5 flex items-center gap-2">
+              <svg
+                className="h-4 w-4 text-pink-500"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="3" y1="8" x2="21" y2="8" />
+              </svg>
+              Fecha de compra
+            </label>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="w-full px-3 py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400 focus:border-pink-400"
+            />
           </div>
 
           {/* Real-time Calculation */}
