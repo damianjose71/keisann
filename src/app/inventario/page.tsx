@@ -7,7 +7,8 @@ import { formatCurrency, ProductType } from "@/lib/utils";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { PurchaseComboModal } from "@/components/inventory/PurchaseComboModal";
-import { InventoryBalanceCard } from "@/components/inventory/InventoryBalanceCard";
+import { EditProductModal } from "@/components/inventory/EditProductModal";
+import { DeleteProductModal } from "@/components/inventory/DeleteProductModal";
 import { PackagingItems } from "@/components/inventory/PackagingItems";
 
 // Warning icon SVG
@@ -24,6 +25,8 @@ export default function InventarioPage() {
   const [activeTab, setActiveTab] = useState<"cases" | "packaging">("cases");
   const [showPurchaseModal, setShowPurchaseModal] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [editingProduct, setEditingProduct] = useState<any>(null);
+  const [deletingProduct, setDeletingProduct] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
@@ -40,8 +43,8 @@ export default function InventarioPage() {
     return () => window.removeEventListener("keisann-store-updated", handleStoreUpdate);
   }, []);
 
-  const handlePurchaseClick = (product: any) => {
-    setSelectedProduct(product);
+  const handlePurchaseClick = () => {
+    setSelectedProduct(null);
     setShowPurchaseModal(true);
   };
 
@@ -64,9 +67,30 @@ export default function InventarioPage() {
   return (
     <div className="flex-1 p-4 md:p-6 lg:p-8 pb-24 md:pb-6 bg-background">
       {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-pink-700 mb-2">Inventario</h1>
-        <p className="text-secondary">Gestión de fundas y empaques</p>
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-pink-700 mb-2">Inventario</h1>
+          <p className="text-secondary">Gestión de fundas y empaques</p>
+        </div>
+        <Button
+          onClick={handlePurchaseClick}
+          className="w-full sm:w-auto"
+          size="md"
+        >
+          <svg
+            className="h-4 w-4 mr-2"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          Registrar compra
+        </Button>
       </div>
 
       {/* Tabs */}
@@ -121,8 +145,8 @@ export default function InventarioPage() {
               <p className="text-sm text-secondary mb-4">
                 Agrega fundas al inventario para empezar
               </p>
-              <Button onClick={() => setShowPurchaseModal(true)}>
-                + Registrar Nueva Compra
+              <Button onClick={handlePurchaseClick}>
+                + Registrar compra
               </Button>
             </Card>
           ) : (
@@ -172,16 +196,24 @@ export default function InventarioPage() {
                       </p>
                     </div>
                     
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handlePurchaseClick(product)}
-                      className="w-full">
-                      <svg className="h-4 w-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="6 9 12 15 18 9" />
-                      </svg>
-                      Comprar
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEditingProduct(product)}
+                        className="flex-1"
+                      >
+                        Editar
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => setDeletingProduct(product)}
+                        className="flex-1"
+                      >
+                        Eliminar
+                      </Button>
+                    </div>
                   </Card>
                 );
               })}
@@ -203,6 +235,22 @@ export default function InventarioPage() {
             setSelectedProduct(null);
           }}
           store={store}
+        />
+      )}
+
+      {editingProduct && (
+        <EditProductModal
+          product={editingProduct}
+          store={store}
+          onClose={() => setEditingProduct(null)}
+        />
+      )}
+
+      {deletingProduct && (
+        <DeleteProductModal
+          product={deletingProduct}
+          store={store}
+          onClose={() => setDeletingProduct(null)}
         />
       )}
     </div>

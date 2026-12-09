@@ -16,7 +16,40 @@ const parseAmount = (value: string): number => {
   return digits ? parseInt(digits, 10) : 0;
 };
 
+type ColorEntry = {
+  id: string;
+  name: string;
+  quantity: string;
+};
+
+const slugify = (value: string): string =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+const makeUniqueSku = (
+  baseSku: string,
+  colorName: string,
+  usedSkus: Set<string>
+): string => {
+  const base = `${baseSku}-${slugify(colorName) || "COLOR"}`;
+  let candidate = base;
+  let suffix = 2;
+
+  while (usedSkus.has(candidate)) {
+    candidate = `${base}-${suffix}`;
+    suffix += 1;
+  }
+
+  usedSkus.add(candidate);
+  return candidate;
+};
+
 export function PurchaseComboModal({ product, onClose, store }: PurchaseComboModalProps) {
+  const [selectedProductId, setSelectedProductId] = useState(product?.id || "");
   const [quantity, setQuantity] = useState(1);
   const [priceInput, setPriceInput] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
@@ -29,19 +62,29 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
   const [newProductSku, setNewProductSku] = useState("");
   const [salePriceInput, setSalePriceInput] = useState("");
   const [createdProduct, setCreatedProduct] = useState<any | null>(null);
+  const [colors, setColors] = useState<ColorEntry[]>([]);
 
-  const isNewProduct = !product?.id;
+  const selectedProduct = selectedProductId
+    ? store?.getProductById?.(selectedProductId) ?? null
+    : null;
+  const isNewProduct = !selectedProduct?.id;
+  const activeProducts = store?.getProducts?.() || [];
   const totalPrice = parseAmount(priceInput);
   const unitCost = totalPrice / (quantity || 1);
   const isValid = quantity > 0 && totalPrice > 0;
   const backendError = store?.getBackendError?.() ?? null;
 
   const currentBalance = !isNewProduct
-    ? store?.getInventoryBalances?.().get(product.id) || {
+    ? store?.getInventoryBalances?.().get(selectedProduct.id) || {
         quantity: 0,
         wacCostPerUnit: 0,
       }
     : { quantity: 0, wacCostPerUnit: 0 };
+
+  const colorQuantity = colors.reduce(
+    (sum, color) => sum + parseAmount(color.quantity),
+    0
+  );
 
   const handleQuantityChange = (value: number) => {
     const newQty = Math.max(1, value);
@@ -49,8 +92,51 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
     setErrorMessage(null);
   };
 
+  const handleProductSelection = (productId: string) => {
+    setSelectedProductId(productId);
+    setCreatedProduct(null);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+  };
+
+  const addColor = () => {
+    const remaining = Math.max(1, quantity - colorQuantity);
+    setColors((current) => [
+      ...current,
+      {
+        id: crypto.randomUUID(),
+        name: "",
+        quantity: String(remaining),
+      },
+    ]);
+    setErrorMessage(null);
+  };
+
+  const updateColor = (
+    id: string,
+    field: "name" | "quantity",
+    value: string
+  ) => {
+    setColors((current) =>
+      current.map((color) =>
+        color.id === id ? { ...color, [field]: value } : color
+      )
+    );
+    setErrorMessage(null);
+  };
+
+  const removeColor = (id: string) => {
+    setColors((current) => current.filter((color) => color.id !== id));
+    setErrorMessage(null);
+  };
+
   const handleSubmit = async () => {
     if (isSaving) return;
+
+    if (!store) {
+      setErrorMessage("El inventario todavía no está disponible. Intenta de nuevo.");
+      return;
+    }
 
     if (backendError) {
       setErrorMessage(backendError);
@@ -64,11 +150,49 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
       return;
     }
 
-    if (isNewProduct && (!newProductName.trim() || !newProductSku.trim())) {
+    const colorEntries = colors.map((color) => ({
+      name: color.name.trim(),
+      quantity: parseAmount(color.quantity),
+    }));
+
+    const usesColors = isNewProduct && colorEntries.length > 0;
+
+    if (
+      (isNewProduct || usesColors) &&
+      (!newProductName.trim() || !newProductSku.trim())
+    ) {
       setErrorMessage(
         "No se puede guardar: escribe el nombre y el SKU del producto nuevo."
       );
       return;
+    }
+
+    if (usesColors) {
+      if (colorEntries.some((color) => !color.name || color.quantity <= 0)) {
+        setErrorMessage(
+          "Completa el nombre y la cantidad de cada color."
+        );
+        return;
+      }
+
+      const totalColors = colorEntries.reduce(
+        (sum, color) => sum + color.quantity,
+        0
+      );
+      if (totalColors !== quantity) {
+        setErrorMessage(
+          `La suma de los colores (${totalColors}) debe ser igual a la cantidad total (${quantity}).`
+        );
+        return;
+      }
+
+      const normalizedNames = colorEntries.map((color) =>
+        color.name.toLowerCase()
+      );
+      if (new Set(normalizedNames).size !== normalizedNames.length) {
+        setErrorMessage("Hay colores repetidos. Usa un nombre distinto para cada uno.");
+        return;
+      }
     }
 
     setIsSaving(true);
@@ -76,7 +200,58 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
     setSuccessMessage(null);
 
     try {
-      let targetProduct = product?.id ? product : createdProduct;
+      const purchaseDate = new Date(`${date}T12:00:00`);
+
+      if (usesColors) {
+        const now = new Date();
+        const salePrice =
+          parseAmount(salePriceInput) || Math.round(unitCost * 2);
+        const baseName = newProductName.trim();
+        const baseSku = newProductSku.trim().toUpperCase();
+        const usedSkus = new Set<string>(
+          (store.getAllProducts?.() || activeProducts).map((existing: any) =>
+            String(existing.sku).toUpperCase()
+          )
+        );
+
+        let remainingTotal = totalPrice;
+        const entries = colorEntries.map((color, index) => {
+          const amount =
+            index === colorEntries.length - 1
+              ? remainingTotal
+              : Math.round((totalPrice * color.quantity) / quantity);
+          remainingTotal -= amount;
+
+          return {
+            product: {
+              id: crypto.randomUUID(),
+              sku: makeUniqueSku(baseSku, color.name, usedSkus),
+              name: `${baseName} - ${color.name}`,
+              type: "case",
+              unitPrice: salePrice,
+              costPerUnit: Math.round(unitCost),
+              wacCostPerUnit: 0,
+              description: `Color: ${color.name}`,
+              isActive: true,
+              createdAt: now,
+              updatedAt: now,
+            },
+            quantity: color.quantity,
+            totalPrice: amount,
+          };
+        });
+
+        const order = await store.createComboPurchase(entries, purchaseDate);
+
+        setSuccessMessage(
+          `Compra registrada: ${quantity} unidades en ${entries.length} colores ` +
+            `por ${formatCurrency(order.totalAmount)}.`
+        );
+        window.setTimeout(onClose, 1800);
+        return;
+      }
+
+      let targetProduct = selectedProduct?.id ? selectedProduct : createdProduct;
 
       if (!targetProduct) {
         const now = new Date();
@@ -87,7 +262,7 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
         // upserts it to Supabase before writing the purchase order.
         targetProduct = {
           id: crypto.randomUUID(),
-          sku: newProductSku.trim(),
+          sku: newProductSku.trim().toUpperCase(),
           name: newProductName.trim(),
           type: "case",
           unitPrice: salePrice,
@@ -112,7 +287,7 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
         targetProduct.id,
         quantity,
         totalPrice,
-        new Date(`${date}T12:00:00`)
+        purchaseDate
       );
 
       if (!order) {
@@ -141,7 +316,7 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
       onClick={isSaving ? undefined : onClose}
     >
       <div
-        className="bg-card rounded-xl w-full max-w-md p-4 shadow-xl"
+        className="bg-card rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto p-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -170,20 +345,42 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
 
         {/* Product Info / New product */}
         <div className="p-4 mb-4 bg-pink-50 rounded-xl border border-pink-200">
+          <label className="text-xs font-medium text-secondary mb-1.5 block">
+            Registrar para
+          </label>
+          <select
+            value={selectedProductId}
+            onChange={(e) => handleProductSelection(e.target.value)}
+            disabled={isSaving}
+            className="w-full px-3 py-2 border border-pink-200 rounded-lg bg-white focus:ring-2 focus:ring-pink-400"
+          >
+            <option value="">Nuevo producto / combo</option>
+            {activeProducts.map((existing: any) => {
+              const existingBalance =
+                store?.getInventoryBalances?.().get(existing.id);
+              return (
+                <option key={existing.id} value={existing.id}>
+                  {existing.name} · Stock {existingBalance?.quantity ?? 0}
+                </option>
+              );
+            })}
+          </select>
+
           {isNewProduct ? (
-            <div className="space-y-3">
+            <div className="space-y-3 mt-3">
               <p className="text-sm font-semibold text-pink-800">
                 Producto nuevo
               </p>
               <p className="text-xs text-pink-600">
-                El inventario está vacío o no seleccionaste un producto. Se
-                creará al registrar la compra.
+                Se creará al registrar la compra. Si agregas colores, cada uno
+                se guardará como un producto separado.
               </p>
               <input
                 type="text"
                 value={newProductName}
                 onChange={(e) => {
                   setNewProductName(e.target.value);
+                  setCreatedProduct(null);
                   setErrorMessage(null);
                 }}
                 placeholder="Nombre (ej. Funda iPhone 15)"
@@ -194,9 +391,10 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
                 value={newProductSku}
                 onChange={(e) => {
                   setNewProductSku(e.target.value);
+                  setCreatedProduct(null);
                   setErrorMessage(null);
                 }}
-                placeholder="SKU (ej. CASE-I15-NEG)"
+                placeholder="SKU base (ej. CASE-I15)"
                 className="w-full px-3 py-2 border border-pink-200 rounded-lg bg-white focus:ring-2 focus:ring-pink-400"
               />
               <input
@@ -209,7 +407,7 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
               />
             </div>
           ) : (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 mt-3">
               <div className="p-2 rounded-lg bg-pink-100">
                 <svg
                   className="h-5 w-5 text-pink-600"
@@ -225,8 +423,13 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
                 </svg>
               </div>
               <div>
-                <h3 className="font-medium text-pink-800">{product.name}</h3>
-                <p className="text-xs text-pink-600">SKU: {product.sku}</p>
+                <h3 className="font-medium text-pink-800">
+                  {selectedProduct.name}
+                </h3>
+                <p className="text-xs text-pink-600">
+                  SKU: {selectedProduct.sku} · Stock actual:{" "}
+                  {currentBalance.quantity}
+                </p>
               </div>
             </div>
           )}
@@ -262,7 +465,7 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
           {/* Quantity */}
           <div>
             <label className="text-xs font-medium text-secondary mb-1.5">
-              Cantidad total del combo
+              {isNewProduct ? "Cantidad total del combo" : "Cantidad a agregar"}
             </label>
             <div className="flex items-center gap-2">
               <button
@@ -292,6 +495,97 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
               </button>
             </div>
           </div>
+
+          {/* Colors (new products only) */}
+          {isNewProduct && (
+            <div className="rounded-xl border border-pink-200 bg-white p-3">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-pink-800">
+                    Colores del combo
+                  </p>
+                  <p className="text-xs text-secondary mt-0.5">
+                    Opcional. Cada color se separa en el inventario.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={addColor}
+                  disabled={colorQuantity >= quantity}
+                  className="shrink-0 rounded-lg border border-pink-300 px-2.5 py-1.5 text-xs font-medium text-pink-700 transition-colors hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  + Color
+                </button>
+              </div>
+
+              {colors.length === 0 ? (
+                <p className="mt-3 text-xs text-secondary">
+                  Sin colores: se registrará un solo producto.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-2">
+                  {colors.map((color, index) => (
+                    <div key={color.id} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={color.name}
+                        onChange={(e) =>
+                          updateColor(color.id, "name", e.target.value)
+                        }
+                        placeholder={`Color ${index + 1} (ej. Negro)`}
+                        className="min-w-0 flex-1 px-2.5 py-2 text-sm border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400"
+                      />
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={color.quantity}
+                        onChange={(e) =>
+                          updateColor(
+                            color.id,
+                            "quantity",
+                            e.target.value.replace(/\D/g, "")
+                          )
+                        }
+                        aria-label={`Cantidad de ${color.name || `color ${index + 1}`}`}
+                        className="w-16 px-2 py-2 text-center text-sm border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeColor(color.id)}
+                        aria-label="Quitar color"
+                        className="shrink-0 rounded-lg p-2 text-pink-600 transition-colors hover:bg-pink-50"
+                      >
+                        <svg
+                          className="h-4 w-4"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <line x1="6" y1="18" x2="18" y2="6" />
+                          <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {colors.length > 0 && (
+                <p
+                  className={`mt-2 text-xs ${
+                    colorQuantity === quantity
+                      ? "text-emerald-700"
+                      : "text-red-600"
+                  }`}
+                >
+                  Distribuido: {colorQuantity} de {quantity} unidades
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Total Price */}
           <div>

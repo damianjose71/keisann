@@ -50,21 +50,28 @@ export function BottomNavigation() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 z-50 w-full flex justify-around items-center gap-2 bg-card border-t border-pink-200 md:hidden">
+    <nav
+      aria-label="Navegación principal"
+      className="fixed bottom-0 left-0 z-50 grid w-full grid-cols-5 items-stretch border-t border-pink-200 bg-card md:hidden"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+    >
       {menuItems.map((item) => {
         const isActive = pathname === item.href;
         return (
           <Link
             key={item.href}
             href={item.href}
-            className={`flex-1 flex flex-col items-center justify-center p-2 text-xs rounded-lg transition-colors cursor-pointer no-underline ${
+            aria-current={isActive ? "page" : undefined}
+            className={`flex min-w-0 flex-col items-center justify-center px-0.5 py-2 text-[10px] font-medium leading-tight no-underline transition-colors ${
               isActive
                 ? "text-pink-700 bg-pink-50"
                 : "text-secondary hover:text-pink-700 hover:bg-pink-50"
             }`}
           >
-            <span className="text-base" aria-hidden="true">{icons[item.icon as keyof typeof icons]}</span>
-            <span className="mt-0.5">{item.label}</span>
+            <span className="shrink-0" aria-hidden="true">
+              {icons[item.icon as keyof typeof icons]}
+            </span>
+            <span className="mt-1 w-full truncate text-center">{item.label}</span>
           </Link>
         );
       })}

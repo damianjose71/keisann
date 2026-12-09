@@ -4,7 +4,7 @@ import { ReactNode, ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "default" | "outline" | "ghost";
+  variant?: "default" | "outline" | "ghost" | "danger";
   size?: "sm" | "md" | "lg";
   loading?: boolean;
   children: ReactNode;
@@ -14,6 +14,7 @@ const variantClasses = {
   default: "bg-pink-500 hover:bg-pink-600 text-white border border-pink-600",
   outline: "border border-pink-300 text-pink-700 hover:bg-pink-50 bg-transparent",
   ghost: "hover:bg-pink-50 text-pink-700 hover:text-pink-800",
+  danger: "border border-red-200 text-red-600 hover:bg-red-50 bg-transparent",
 };
 
 const sizeClasses = {

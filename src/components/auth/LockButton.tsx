@@ -2,7 +2,13 @@
 
 import { lockSession } from "@/lib/pin";
 
-export function LockButton({ className = "" }: { className?: string }) {
+export function LockButton({
+  className = "",
+  showLabel = true,
+}: {
+  className?: string;
+  showLabel?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -24,7 +30,7 @@ export function LockButton({ className = "" }: { className?: string }) {
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
         <path d="M7 11V7a5 5 0 0 1 10 0v4" />
       </svg>
-      <span>Bloquear</span>
+      {showLabel && <span>Bloquear</span>}
     </button>
   );
 }

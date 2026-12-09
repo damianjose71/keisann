@@ -264,6 +264,10 @@ class Store {
   }
 
   getProducts(): Product[] {
+    return this.state.products.filter((product) => product.isActive);
+  }
+
+  getAllProducts(): Product[] {
     return this.state.products;
   }
 
@@ -272,7 +276,7 @@ class Store {
   }
 
   getCasesByModel(): Map<string, Product[]> {
-    const cases = this.state.products.filter(p => p.type === ProductType.CASE);
+    const cases = this.getProducts().filter(p => p.type === ProductType.CASE);
     const modelMap = new Map<string, Product[]>();
     
     cases.forEach(product => {
@@ -289,7 +293,7 @@ class Store {
   }
 
   getLowestStockCases(): Product[] {
-    return this.state.products
+    return this.getProducts()
       .filter(p => p.type === ProductType.CASE)
       .map(p => {
         const balance = this.state.inventoryBalances.get(p.id);
@@ -317,19 +321,78 @@ class Store {
     return product;
   }
 
-  updateProduct(id: string, updater: (product: Product) => Product): void {
+  async updateProductDetails(
+    id: string,
+    updates: { name: string; sku: string; unitPrice: number }
+  ): Promise<Product> {
+    const current = this.getProductById(id);
+    if (!current) {
+      throw new Error("No se encontró el producto que quieres editar.");
+    }
+
+    const name = updates.name.trim();
+    const sku = updates.sku.trim().toUpperCase();
+    const unitPrice = Math.max(0, Math.round(updates.unitPrice));
+
+    if (!name || !sku) {
+      throw new Error("El nombre y el SKU son obligatorios.");
+    }
+
+    const duplicate = this.state.products.find(
+      (product) =>
+        product.id !== id && product.sku.toUpperCase() === sku
+    );
+    if (duplicate) {
+      throw new Error(`Ya existe un producto con el SKU ${sku}.`);
+    }
+
+    const updated: Product = {
+      ...current,
+      name,
+      sku,
+      unitPrice,
+      updatedAt: new Date(),
+    };
+
+    if (this.useSupabase) {
+      await this.syncProduct(updated);
+    }
+
     this.setState((state) => ({
       ...state,
-      products: state.products.map((p) =>
-        p.id === id ? updater(p) : p
+      products: state.products.map((product) =>
+        product.id === id ? updated : product
       ),
     }));
+
+    return updated;
   }
 
-  deleteProduct(id: string): void {
+  async deleteProductRecord(id: string): Promise<void> {
+    const current = this.getProductById(id);
+    if (!current) {
+      throw new Error("No se encontró el producto que quieres eliminar.");
+    }
+    if (!current.isActive) return;
+
+    // Archive instead of a hard delete: purchase/sale history stays valid and
+    // the original SKU can be used again for a corrected registration.
+    const updated: Product = {
+      ...current,
+      sku: `${current.sku}-DEL-${Date.now().toString(36).slice(-4).toUpperCase()}`,
+      isActive: false,
+      updatedAt: new Date(),
+    };
+
+    if (this.useSupabase) {
+      await this.syncProduct(updated);
+    }
+
     this.setState((state) => ({
       ...state,
-      products: state.products.filter((p) => p.id !== id),
+      products: state.products.map((product) =>
+        product.id === id ? updated : product
+      ),
     }));
   }
 
@@ -461,6 +524,155 @@ class Store {
     } catch (error) {
       // Roll back the optimistic local changes so the UI does not show a
       // purchase/stock that was never written to Supabase.
+      this.state = previousState;
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("keisann-store-updated"));
+      }
+      throw error;
+    } finally {
+      this.isPersistingPurchase = false;
+    }
+  }
+
+  async createComboPurchase(
+    entries: { product: Product; quantity: number; totalPrice: number }[],
+    date: Date
+  ): Promise<PurchaseOrder> {
+    if (!this.useSupabase) {
+      throw new Error(
+        this.getBackendError() ??
+          "Supabase no está configurado; la compra no se guardó."
+      );
+    }
+
+    if (!entries.length) {
+      throw new Error("Agrega al menos un producto al combo.");
+    }
+
+    const safeEntries = entries.map((entry) => {
+      const quantity = Math.floor(entry.quantity);
+      const totalPrice = Math.round(entry.totalPrice);
+      if (!entry.product?.id) {
+        throw new Error("Cada color debe tener un producto válido.");
+      }
+      if (!Number.isFinite(quantity) || quantity <= 0) {
+        throw new Error("La cantidad de cada color debe ser mayor a 0.");
+      }
+      if (!Number.isFinite(totalPrice) || totalPrice <= 0) {
+        throw new Error("El valor de cada color debe ser mayor a 0.");
+      }
+      return { ...entry, quantity, totalPrice };
+    });
+
+    const previousState = this.state;
+    const orderId = crypto.randomUUID();
+    const totalAmount = safeEntries.reduce(
+      (sum, entry) => sum + entry.totalPrice,
+      0
+    );
+
+    const orderItems: PurchaseOrder["items"] = safeEntries.map((entry) => ({
+      id: crypto.randomUUID(),
+      purchaseOrderId: orderId,
+      productId: entry.product.id,
+      quantity: entry.quantity,
+      unitCost: entry.totalPrice / entry.quantity,
+      totalPrice: entry.totalPrice,
+      receivedQuantity: entry.quantity,
+    }));
+
+    const order: PurchaseOrder = {
+      id: orderId,
+      supplierId: "1",
+      items: orderItems,
+      subtotal: totalAmount,
+      taxAmount: 0,
+      totalAmount,
+      status: "received",
+      receivedDate: date,
+      userId: crypto.randomUUID(),
+      tenantId: this.state.currentTenant,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    this.isPersistingPurchase = true;
+    try {
+      // Register every color as its own product before calculating movements.
+      this.state = {
+        ...this.state,
+        products: [
+          ...this.state.products,
+          ...safeEntries.map((entry) => entry.product),
+        ],
+      };
+
+      const movements: InventoryMovement[] = [];
+      const balances: { productId: string; balance: InventoryBalance }[] = [];
+
+      for (const entry of safeEntries) {
+        const unitCost = entry.totalPrice / entry.quantity;
+        const movement = this.createInventoryMovement(
+          entry.product.id,
+          InventoryMovementType.PURCHASE_IN,
+          entry.quantity,
+          "purchase_order",
+          order.id,
+          unitCost
+        );
+        if (!movement) {
+          throw new Error(
+            `No se pudo calcular el inventario de ${entry.product.name}.`
+          );
+        }
+
+        const balance = this.state.inventoryBalances.get(entry.product.id);
+        if (!balance) {
+          throw new Error(
+            `No se pudo calcular el nuevo stock de ${entry.product.name}.`
+          );
+        }
+
+        movements.push(movement);
+        balances.push({ productId: entry.product.id, balance });
+      }
+
+      this.setState((state) => ({
+        ...state,
+        purchaseOrders: [...state.purchaseOrders, order],
+      }));
+
+      const transaction = this.addFinancialTransaction(
+        "purchase",
+        totalAmount,
+        order.id,
+        `COMPRA COMBO: ${safeEntries
+          .map((entry) => `${entry.product.name} x${entry.quantity}`)
+          .join(", ")}`
+      );
+
+      for (const entry of safeEntries) {
+        const updatedProduct = this.getProductById(entry.product.id);
+        if (!updatedProduct) {
+          throw new Error(
+            `No se encontró ${entry.product.name} después de registrar la compra.`
+          );
+        }
+        await this.syncProduct(updatedProduct);
+      }
+
+      await this.syncPurchaseOrder(order);
+
+      for (const { productId, balance } of balances) {
+        await this.syncInventoryBalance(productId, balance);
+      }
+      for (const movement of movements) {
+        await this.syncInventoryMovement(movement);
+      }
+      await this.syncFinancialTransaction(transaction);
+
+      return order;
+    } catch (error) {
       this.state = previousState;
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event("keisann-store-updated"));
