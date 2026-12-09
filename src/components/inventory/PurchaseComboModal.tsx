@@ -370,7 +370,8 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
       onClick={isSaving ? undefined : onClose}
     >
       <div
-        className="bg-card rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto p-4 shadow-xl"
+        className="bg-card rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-4 shadow-xl"
+        style={{ maxWidth: "32rem" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -476,7 +477,7 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
               <button
                 onClick={() => handleQuantityChange(quantity - 1)}
                 disabled={quantity <= 1}
-                className="w-10 h-10 flex items-center justify-center border border-pink-200 rounded-lg hover:bg-pink-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-10 h-10 shrink-0 flex items-center justify-center border border-pink-200 rounded-lg hover:bg-pink-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 type="button"
               >
                 -
@@ -489,15 +490,17 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
                   const digits = e.target.value.replace(/\D/g, "");
                   handleQuantityChange(digits ? parseInt(digits, 10) : 1);
                 }}
-                className="flex-1 text-center py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400"
+                style={{ width: "4.25rem" }}
+                className="shrink-0 text-center py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400"
               />
               <button
                 onClick={() => handleQuantityChange(quantity + 1)}
-                className="w-10 h-10 flex items-center justify-center border border-pink-200 rounded-lg hover:bg-pink-50"
+                className="w-10 h-10 shrink-0 flex items-center justify-center border border-pink-200 rounded-lg hover:bg-pink-50"
                 type="button"
               >
                 +
               </button>
+              <span className="ml-1 text-xs text-secondary">unidades</span>
             </div>
           </div>
 
@@ -536,13 +539,16 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
                 </p>
               ) : (
                 <div className="mt-3 space-y-2">
-                  <div className="flex items-center gap-2 px-1 text-[10px] font-medium uppercase tracking-wide text-secondary">
-                    <span className="min-w-0 flex-1">Color</span>
-                    <span className="w-16 text-center">Cantidad</span>
-                    <span className="w-8" />
+                  <div className="grid grid-cols-[minmax(0,1fr)_52px_32px] items-center gap-2 px-1 text-[10px] font-medium uppercase tracking-wide text-secondary">
+                    <span>Color</span>
+                    <span className="text-center">Cant.</span>
+                    <span />
                   </div>
                   {colors.map((color, index) => (
-                    <div key={color.id} className="flex items-center gap-2">
+                    <div
+                      key={color.id}
+                      className="grid grid-cols-[minmax(0,1fr)_52px_32px] items-center gap-2"
+                    >
                       <input
                         type="text"
                         list="keisann-color-options"
@@ -551,7 +557,7 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
                           updateColor(color.id, "name", e.target.value)
                         }
                         placeholder={`Elige o escribe el color ${index + 1}`}
-                        className="min-w-0 flex-1 px-2.5 py-2 text-sm border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400"
+                        className="w-full min-w-0 px-2.5 py-2.5 text-sm border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400"
                       />
                       <input
                         type="text"
@@ -565,13 +571,13 @@ export function PurchaseComboModal({ product, onClose, store }: PurchaseComboMod
                           )
                         }
                         aria-label={`Cantidad de ${color.name || `color ${index + 1}`}`}
-                        className="w-16 px-2 py-2 text-center text-sm border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400"
+                        className="w-full px-1 py-2.5 text-center text-sm border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400"
                       />
                       <button
                         type="button"
                         onClick={() => removeColor(color.id)}
                         aria-label="Quitar color"
-                        className="shrink-0 rounded-lg p-2 text-pink-600 transition-colors hover:bg-pink-50"
+                        className="flex w-8 h-8 items-center justify-center justify-self-center rounded-lg text-pink-600 transition-colors hover:bg-pink-50"
                       >
                         <svg
                           className="h-4 w-4"
